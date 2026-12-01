@@ -1,0 +1,45 @@
+# Runs the app together with PostgreSQL:
+#
+#   cp .env.example .env      # then edit SECRET_KEY, ADMIN_PASSWORD and POSTGRES_PASSWORD
+#   docker compose up --build
+#
+# Then open http://localhost:8000 and sign in with ADMIN_USERNAME / ADMIN_PASSWORD.
+#
+# The app runs with ENVIRONMENT=production here, so it refuses to start while SECRET_KEY or
+# ADMIN_PASSWORD still hold the placeholder values from .env.example.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stockroom
+      POSTGRES_USER: stockroom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockroom -d stockroom"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      # Use letters and digits in POSTGRES_PASSWORD: it is embedded in this URL unescaped.
+      DATABASE_URL: postgresql+psycopg://stockroom:${POSTGRES_PASSWORD}@db:5432/stockroom
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

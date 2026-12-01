@@ -1,0 +1,18 @@
+# Tool configuration only. This project is an application, not a distributable package.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# conftest.py sets environment variables before importing the app.
+"tests/conftest.py" = ["E402"]
+# FastAPI's Depends()/Query() in argument defaults is the intended usage.
+"app/routers/*.py" = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
